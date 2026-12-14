@@ -1,6 +1,6 @@
 // Service worker: κρατά την εφαρμογή διαθέσιμη και χωρίς σύνδεση
 // και δείχνει τις ειδοποιήσεις τιμών.
-const CACHE = 'fylladia-v2';
+const CACHE = 'fylladia-v3';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'stores.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

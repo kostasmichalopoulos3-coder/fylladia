@@ -193,8 +193,23 @@ async function loadStores() {
   } catch {
     toast('Δεν φορτώθηκαν τα καταστήματα. Έλεγξε τη σύνδεση στο internet.');
   }
+  try {
+    const res = await fetch('prices.json', { cache: 'no-cache' });
+    if (res.ok) REAL_PRICES = await res.json();
+  } catch { /* χωρίς αρχείο τιμών: μένουν οι δοκιμαστικές */ }
+  updateBanner();
   storesReady = true;
+  renderFavs();
   if ($('#tab-results').classList.contains('active')) renderResults();
+}
+
+function updateBanner() {
+  const b = $('.demo-banner');
+  if (!b || !REAL_PRICES) return;
+  const real = Object.keys(REAL_PRICES.prices).map(id => CHAINS.find(c => c.id === id)?.name).filter(Boolean);
+  const when = new Date(REAL_PRICES.updated).toLocaleDateString('el-GR');
+  b.textContent = `Δοκιμαστική έκδοση: αληθινές τιμές από τα site των αλυσίδων για ${real.length > 1 ? real.slice(0, -1).join(', ') + ' και ' + real.at(-1) : real[0]} (${when}). ` +
+    'Οι άλλες αλυσίδες έχουν ακόμη φτιαχτές τιμές.';
 }
 
 function directionsLink(s) {
@@ -257,7 +272,7 @@ function optimize() {
       });
       if (!best) { missing.push(item); continue; }
       const line = best.p.price * item.qty;
-      assign[best.idx].items.push({ ...item, price: best.p.price, offer: best.p.offer, line });
+      assign[best.idx].items.push({ ...item, price: best.p.price, offer: best.p.offer, real: best.p.real, url: best.p.url, realName: best.p.name, line });
       assign[best.idx].subtotal += line;
       goods += line;
     }
@@ -339,7 +354,7 @@ function renderResults() {
       <details ${b === o ? 'open' : ''}><summary>Τι παίρνω από πού</summary>
         ${b.assign.map(a => `<div class="store-block">
           <div class="store-head">${storeBadge(a.store)} <span class="sub">${esc(a.store.address || 'Χωρίς καταχωρημένη διεύθυνση')} · ${km(a.store.dist)}</span> ${directionsLink(a.store)}</div>
-          <ul class="lines">${a.items.map(it => `<li><span>${it.qty > 1 ? it.qty + ' × ' : ''}${esc(productOf(it.id).name)}${it.offer ? ' <span class="offer">φυλλάδιο</span>' : ''}</span><span>${euro(it.line)}</span></li>`).join('')}</ul>
+          <ul class="lines">${a.items.map(it => `<li><span>${it.qty > 1 ? it.qty + ' × ' : ''}${esc(productOf(it.id).name)}${it.offer ? ' <span class="offer">φυλλάδιο</span>' : ''}${it.real ? ` <a class="real" href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(it.realName)}">site</a>` : ''}</span><span>${euro(it.line)}</span></li>`).join('')}</ul>
           <div class="subtotal">Σύνολο: ${euro(a.subtotal)}</div>
         </div>`).join('')}
       </details>

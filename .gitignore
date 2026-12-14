@@ -2,3 +2,7 @@
 CLAUDE.md
 ΙΔΕΑ.md
 docs/
+tools/.cache/
+prices.json
+__pycache__/
+*.lnk

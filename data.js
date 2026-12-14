@@ -85,7 +85,15 @@ function hash01(str) {
 
 // Τιμή ενός προϊόντος σε μια αλυσίδα σε μια μέρα.
 // Επιστρέφει { price, offer } ή null αν το προϊόν δεν υπάρχει.
+// Αληθινές τιμές (prices.json), όταν υπάρχουν για μια αλυσίδα
+let REAL_PRICES = null;
+
 function priceAt(chainId, productId, day) {
+  const real = REAL_PRICES && REAL_PRICES.prices[chainId];
+  if (real) {
+    const r = real[productId];
+    return r ? { price: r.price, offer: false, real: true, name: r.name, url: r.url } : null;
+  }
   if ((NOT_AVAILABLE[chainId] || []).includes(productId)) return null;
   const chain = CHAINS.find(c => c.id === chainId);
   const product = PRODUCTS.find(p => p.id === productId);
