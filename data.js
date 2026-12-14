@@ -1,40 +1,35 @@
-// ΔΟΚΙΜΑΣΤΙΚΑ ΔΕΔΟΜΕΝΑ
-// Οι τιμές και τα καταστήματα εδώ είναι φτιαχτά, για να δοκιμάσουμε την εφαρμογή.
-// Θα αντικατασταθούν από τα πραγματικά δεδομένα (posokanei.gr + φυλλάδια).
+// ΔΕΔΟΜΕΝΑ
+// Τα καταστήματα είναι ΠΡΑΓΜΑΤΙΚΑ: φορτώνονται από το stores.json (OpenStreetMap, βλ. tools/build_stores.py).
+// Οι τιμές είναι ακόμη ΔΟΚΙΜΑΣΤΙΚΕΣ: θα αντικατασταθούν από τα πραγματικά δεδομένα (posokanei.gr + φυλλάδια).
 
 const CHAINS = [
-  { id: 'ab',  name: 'ΑΒ Βασιλόπουλος', color: '#d32f2f', factor: 1.06 },
-  { id: 'skl', name: 'Σκλαβενίτης',     color: '#1565c0', factor: 0.98 },
-  { id: 'lidl',name: 'Lidl',            color: '#f9a825', factor: 0.93 },
-  { id: 'mas', name: 'Μασούτης',        color: '#2e7d32', factor: 1.00 },
-  { id: 'mym', name: 'My Market',       color: '#6a1b9a', factor: 1.03 },
-  { id: 'kri', name: 'Κρητικός',        color: '#ef6c00', factor: 1.01 },
+  { id: 'ab',   name: 'ΑΒ Βασιλόπουλος', color: '#d32f2f', factor: 1.06 },
+  { id: 'skl',  name: 'Σκλαβενίτης',     color: '#1565c0', factor: 0.98 },
+  { id: 'lidl', name: 'Lidl',            color: '#c79100', factor: 0.93 },
+  { id: 'mas',  name: 'Μασούτης',        color: '#2e7d32', factor: 1.00 },
+  { id: 'mym',  name: 'My Market',       color: '#6a1b9a', factor: 1.03 },
+  { id: 'kri',  name: 'Κρητικός',        color: '#ef6c00', factor: 1.01 },
+  { id: 'gal',  name: 'Γαλαξίας',        color: '#0277bd', factor: 0.99 },
+  { id: 'mkin', name: 'Market In',       color: '#00897b', factor: 1.00 },
+  { id: 'baz',  name: 'Bazaar',          color: '#ad1457', factor: 1.02 },
+  { id: 'chal', name: 'Χαλκιαδάκης',     color: '#5d4037', factor: 1.00 },
 ];
 
-// Καταστήματα (Αθήνα, φτιαχτές θέσεις)
-const STORES = [
-  { id: 's1',  chain: 'ab',   area: 'Κέντρο',    address: 'Πατησίων 40',          lat: 37.9930, lng: 23.7310 },
-  { id: 's2',  chain: 'skl',  area: 'Κέντρο',    address: 'Αχαρνών 85',           lat: 37.9985, lng: 23.7275 },
-  { id: 's3',  chain: 'lidl', area: 'Κέντρο',    address: 'Λιοσίων 120',          lat: 38.0030, lng: 23.7190 },
-  { id: 's4',  chain: 'mym',  area: 'Κέντρο',    address: 'Αλεξάνδρας 60',        lat: 37.9905, lng: 23.7420 },
-  { id: 's5',  chain: 'mas',  area: 'Κυψέλη',    address: 'Φωκίωνος Νέγρη 20',    lat: 38.0010, lng: 23.7415 },
-  { id: 's6',  chain: 'kri',  area: 'Κυψέλη',    address: 'Αγίας Ζώνης 30',       lat: 38.0050, lng: 23.7380 },
-  { id: 's7',  chain: 'ab',   area: 'Μαρούσι',   address: 'Κηφισίας 210',         lat: 38.0480, lng: 23.8060 },
-  { id: 's8',  chain: 'skl',  area: 'Μαρούσι',   address: 'Βασ. Σοφίας 12',       lat: 38.0520, lng: 23.8000 },
-  { id: 's9',  chain: 'lidl', area: 'Μαρούσι',   address: 'Αγ. Κωνσταντίνου 5',   lat: 38.0560, lng: 23.8120 },
-  { id: 's10', chain: 'mas',  area: 'Μαρούσι',   address: 'Ερμού 30',             lat: 38.0450, lng: 23.8100 },
-  { id: 's11', chain: 'skl',  area: 'Πειραιάς',  address: 'Γρ. Λαμπράκη 100',     lat: 37.9470, lng: 23.6440 },
-  { id: 's12', chain: 'lidl', area: 'Πειραιάς',  address: 'Θηβών 150',            lat: 37.9600, lng: 23.6560 },
-  { id: 's13', chain: 'ab',   area: 'Πειραιάς',  address: 'Ηρώων Πολυτεχνείου 8', lat: 37.9420, lng: 23.6480 },
-  { id: 's14', chain: 'kri',  area: 'Πειραιάς',  address: 'Καραΐσκου 70',         lat: 37.9450, lng: 23.6400 },
-  { id: 's15', chain: 'mym',  area: 'Πειραιάς',  address: 'Πραξιτέλους 40',       lat: 37.9500, lng: 23.6500 },
-];
+// Πραγματικά καταστήματα: γεμίζει από το stores.json όταν ανοίγει η εφαρμογή
+let STORES = [];
 
-// Περιοχές για όσους δεν δίνουν GPS
+// Περιοχές για όσους δεν δίνουν GPS ή διεύθυνση
 const AREAS = [
-  { name: 'Κέντρο Αθήνας', lat: 37.9960, lng: 23.7320 },
-  { name: 'Μαρούσι',       lat: 38.0500, lng: 23.8050 },
-  { name: 'Πειραιάς',      lat: 37.9480, lng: 23.6470 },
+  { name: 'Αθήνα (κέντρο)', lat: 37.9838, lng: 23.7275 },
+  { name: 'Πειραιάς',       lat: 37.9420, lng: 23.6465 },
+  { name: 'Μαρούσι',        lat: 38.0500, lng: 23.8050 },
+  { name: 'Θεσσαλονίκη',    lat: 40.6401, lng: 22.9444 },
+  { name: 'Πάτρα',          lat: 38.2466, lng: 21.7346 },
+  { name: 'Ηράκλειο',       lat: 35.3387, lng: 25.1442 },
+  { name: 'Λάρισα',         lat: 39.6390, lng: 22.4191 },
+  { name: 'Βόλος',          lat: 39.3622, lng: 22.9420 },
+  { name: 'Ιωάννινα',       lat: 39.6650, lng: 20.8537 },
+  { name: 'Χανιά',          lat: 35.5138, lng: 24.0180 },
 ];
 
 // Προϊόντα: base = μέση τιμή σε €
@@ -75,6 +70,7 @@ const PRODUCTS = [
 const NOT_AVAILABLE = {
   lidl: ['p15', 'p30', 'p26'],
   kri:  ['p30'],
+  chal: ['p30'],
 };
 
 // Σταθερός ψευδοτυχαίος αριθμός 0..1 από ένα κείμενο

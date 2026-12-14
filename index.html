@@ -25,7 +25,7 @@
     </nav>
   </header>
 
-  <div class="demo-banner">Δοκιμαστική έκδοση: οι τιμές και τα καταστήματα είναι φτιαχτά.</div>
+  <div class="demo-banner">Δοκιμαστική έκδοση: τα καταστήματα είναι πραγματικά, οι τιμές όμως είναι ακόμη φτιαχτές.</div>
 
   <main>
     <!-- ΛΙΣΤΑ -->
@@ -54,6 +54,10 @@
           <button id="use-gps">📍 Χρήση GPS</button>
           <select id="area-select" aria-label="Επιλογή περιοχής"></select>
         </div>
+        <form id="addr-form" class="addr-form">
+          <input id="addr-input" type="search" placeholder="Ή γράψε διεύθυνση, π.χ. Πανεπιστημίου 30, Αθήνα" aria-label="Διεύθυνση" autocomplete="street-address">
+          <button type="submit">Αναζήτηση</button>
+        </form>
       </div>
       <label class="check">
         <input type="checkbox" id="include-travel" checked>
@@ -112,6 +116,8 @@
       </div>
     </section>
   </main>
+
+  <footer class="foot">Καταστήματα: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Αναζήτηση διεύθυνσης: Nominatim</footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

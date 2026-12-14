@@ -1,7 +1,7 @@
 // Service worker: κρατά την εφαρμογή διαθέσιμη και χωρίς σύνδεση
 // και δείχνει τις ειδοποιήσεις τιμών.
-const CACHE = 'fylladia-v1';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'fylladia-v2';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'stores.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -15,7 +15,7 @@ self.addEventListener('activate', e => {
 
 // Πρώτα από το δίκτυο (για φρέσκες τιμές), αλλιώς από την αποθήκη
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {

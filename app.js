@@ -165,7 +165,40 @@ function initLocation() {
       { enableHighAccuracy: true, timeout: 10000 }
     );
   });
+  $('#addr-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = $('#addr-input').value.trim();
+    if (!q) return;
+    toast('Αναζήτηση διεύθυνσης…');
+    try {
+      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=gr&accept-language=el&q=' + encodeURIComponent(q);
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const [hit] = await res.json();
+      if (!hit) return toast('Δεν βρέθηκε η διεύθυνση. Δοκίμασε να γράψεις και την πόλη.');
+      setLocation({ lat: +hit.lat, lng: +hit.lon, label: hit.display_name.split(',').slice(0, 3).join(',') });
+      $('#area-select').value = '';
+    } catch {
+      toast('Δεν ήταν δυνατή η αναζήτηση. Έλεγξε τη σύνδεση στο internet.');
+    }
+  });
   if (!state.loc) state.loc = { lat: AREAS[0].lat, lng: AREAS[0].lng, label: AREAS[0].name };
+}
+
+// Φορτώνει τα πραγματικά καταστήματα (OpenStreetMap)
+let storesReady = false;
+async function loadStores() {
+  try {
+    const rows = await (await fetch('stores.json')).json();
+    STORES = rows.map(([id, chain, lat, lng, address]) => ({ id, chain, lat, lng, address }));
+  } catch {
+    toast('Δεν φορτώθηκαν τα καταστήματα. Έλεγξε τη σύνδεση στο internet.');
+  }
+  storesReady = true;
+  if ($('#tab-results').classList.contains('active')) renderResults();
+}
+
+function directionsLink(s) {
+  return `<a class="dir" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">🧭 Οδηγίες</a>`;
 }
 function setLocation(loc) {
   state.loc = loc; save(); renderResults();
@@ -262,6 +295,10 @@ function renderResults() {
     box.innerHTML = '<p class="empty">Πρόσθεσε προϊόντα στη λίστα για να δεις πού συμφέρει.</p>';
     return;
   }
+  if (!storesReady) {
+    box.innerHTML = '<p class="empty">Φόρτωση καταστημάτων…</p>';
+    return;
+  }
   const r = optimize();
   if (!r.candidates.length) {
     box.innerHTML = `<p class="empty">Δεν βρέθηκαν καταστήματα σε απόσταση ${km(state.settings.maxKm)}. Μεγάλωσε την απόσταση στις Ρυθμίσεις ή διάλεξε άλλη περιοχή.</p>`;
@@ -301,7 +338,7 @@ function renderResults() {
       ${b.missing.length ? `<p class="warn">Λείπουν: ${b.missing.map(m => esc(productOf(m.id).name)).join(', ')}</p>` : ''}
       <details ${b === o ? 'open' : ''}><summary>Τι παίρνω από πού</summary>
         ${b.assign.map(a => `<div class="store-block">
-          <div class="store-head">${storeBadge(a.store)} <span class="sub">${esc(a.store.address)} · ${km(a.store.dist)}</span></div>
+          <div class="store-head">${storeBadge(a.store)} <span class="sub">${esc(a.store.address || 'Χωρίς καταχωρημένη διεύθυνση')} · ${km(a.store.dist)}</span> ${directionsLink(a.store)}</div>
           <ul class="lines">${a.items.map(it => `<li><span>${it.qty > 1 ? it.qty + ' × ' : ''}${esc(productOf(it.id).name)}${it.offer ? ' <span class="offer">φυλλάδιο</span>' : ''}</span><span>${euro(it.line)}</span></li>`).join('')}</ul>
           <div class="subtotal">Σύνολο: ${euro(a.subtotal)}</div>
         </div>`).join('')}
@@ -314,7 +351,7 @@ function renderResults() {
   html += `<h2>Όλα τα κοντινά καταστήματα</h2><div class="card"><table class="all">
     <tr><th>Κατάστημα</th><th>Απόσταση</th><th>Προϊόντα</th><th>Σύνολο</th></tr>
     ${r.singles.map(s => `<tr>
-      <td>${storeBadge(s.combo[0])}<div class="sub">${esc(s.combo[0].address)}</div></td>
+      <td>${storeBadge(s.combo[0])}<div class="sub">${esc(s.combo[0].address || 'Χωρίς καταχωρημένη διεύθυνση')}</div>${directionsLink(s.combo[0])}</td>
       <td>${km(s.combo[0].dist)}</td>
       <td>${euro(s.goods)}${s.missing.length ? `<div class="warn">λείπουν ${s.missing.length}</div>` : ''}</td>
       <td><strong>${euro(s.total)}</strong></td></tr>`).join('')}
@@ -464,6 +501,7 @@ function initSettings() {
 // ===== Εκκίνηση =====
 initLocation();
 initSettings();
+loadStores();
 renderList();
 renderFavs();
 checkAlerts();
