@@ -28,7 +28,10 @@ const $ = sel => document.querySelector(sel);
 const euro = n => n.toLocaleString('el-GR', { style: 'currency', currency: 'EUR' });
 const km = n => n.toLocaleString('el-GR', { maximumFractionDigits: 1 }) + ' χλμ.';
 const chainOf = id => CHAINS.find(c => c.id === id);
-const productOf = id => PRODUCTS.find(p => p.id === id);
+const productOf = id => id.startsWith('c:')
+  ? (CAT_INDEX.get(id) || { id, name: 'Προϊόν που δεν βρέθηκε στον κατάλογο', cat: '' })
+  : PRODUCTS.find(p => p.id === id);
+const unitPrice = it => it.up ? `${euro(it.up)}/${it.uu}` : '';
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -76,8 +79,15 @@ function renderSearch() {
   const q = norm($('#search').value.trim());
   const ul = $('#search-results');
   if (!q) { ul.innerHTML = ''; return; }
-  const found = PRODUCTS.filter(p => norm(p.name).includes(q) || norm(p.cat).includes(q)).slice(0, 8);
-  ul.innerHTML = found.length ? found.map(p => {
+  const found = PRODUCTS.filter(p => norm(p.name).includes(q) || norm(p.cat).includes(q)).slice(0, CATALOG ? 3 : 8);
+  const catFound = searchCatalog(q);
+  if (!found.length && !catFound.length) { ul.innerHTML = '<li class="sub">Δεν βρέθηκε προϊόν.</li>'; return; }
+  ul.innerHTML = catFound.map(it => `<li>
+      <div class="info"><span class="name">${esc(it.n)}</span>
+        <span class="sub">${euro(it.p)}${it.off ? ' <span class="offer">προσφορά</span>' : ''} · ${esc(chainOf(it.chain).name)}${it.up ? ' · ' + unitPrice(it) : ''}</span></div>
+      <button class="icon star ${state.favs[it.id] ? 'on' : ''}" data-fav="${it.id}" title="Αγαπημένο">${state.favs[it.id] ? '★' : '☆'}</button>
+      <button class="icon add" data-add="${it.id}" title="Προσθήκη στη λίστα">＋</button>
+    </li>`).join('') + found.map(p => {
     const c = cheapest(p.id);
     return `<li>
       <div class="info"><span class="name">${esc(p.name)}</span>
@@ -85,7 +95,22 @@ function renderSearch() {
       <button class="icon star ${state.favs[p.id] ? 'on' : ''}" data-fav="${p.id}" title="Αγαπημένο">${state.favs[p.id] ? '★' : '☆'}</button>
       <button class="icon add" data-add="${p.id}" title="Προσθήκη στη λίστα">＋</button>
     </li>`;
-  }).join('') : '<li class="sub">Δεν βρέθηκε προϊόν.</li>';
+  }).join('');
+}
+
+// Κάθε λέξη της αναζήτησης πρέπει να είναι αρχή κάποιας λέξης του ονόματος.
+// Ταξινόμηση: πρώτα όσα ταιριάζουν στην αρχή του ονόματος, μετά φθηνότερη τιμή ανά κιλό/λίτρο.
+function searchCatalog(q) {
+  if (!CATALOG || q.length < 2) return [];
+  const words = q.split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const it of CAT_INDEX.values()) {
+    const toks = it.key.split(/[^a-z0-9α-ω%]+/);
+    if (words.every(w => toks.some(t => t.startsWith(w)))) out.push(it);
+  }
+  const first = it => it.key.split(/[^a-z0-9α-ω]+/).slice(0, 3).some(t => t.startsWith(words[0])) ? 0 : 1;
+  out.sort((a, b) => first(a) - first(b) || (a.up ?? a.p) - (b.up ?? b.p));
+  return out.slice(0, 15);
 }
 
 $('#search-results').addEventListener('click', e => {
@@ -112,7 +137,7 @@ function renderList() {
   ul.innerHTML = state.list.map(i => {
     const p = productOf(i.id);
     return `<li>
-      <div class="info"><span class="name">${esc(p.name)}</span><span class="sub">${esc(p.cat)}</span></div>
+      <div class="info"><span class="name">${esc(p.name)}</span><span class="sub">${p.chain ? `${esc(chainOf(p.chain).name)} · ${euro(p.p)}${p.up ? ' · ' + unitPrice(p) : ''}` : esc(p.cat)}</span></div>
       <div class="qty">
         <button class="icon" data-dec="${i.id}" aria-label="Λιγότερα">−</button>
         <span>${i.qty}</span>
@@ -197,6 +222,10 @@ async function loadStores() {
     const res = await fetch('prices.json', { cache: 'no-cache' });
     if (res.ok) REAL_PRICES = await res.json();
   } catch { /* χωρίς αρχείο τιμών: μένουν οι δοκιμαστικές */ }
+  try {
+    const res = await fetch('catalog.json', { cache: 'no-cache' });
+    if (res.ok) { loadCatalog(await res.json()); renderList(); }
+  } catch { /* χωρίς κατάλογο: μόνο τα 30 βασικά προϊόντα */ }
   updateBanner();
   storesReady = true;
   renderFavs();

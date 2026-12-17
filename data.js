@@ -88,7 +88,29 @@ function hash01(str) {
 // Αληθινές τιμές (prices.json), όταν υπάρχουν για μια αλυσίδα
 let REAL_PRICES = null;
 
+// Κατάλογος όλων των προϊόντων (catalog.json, μόνο τοπικά): id της μορφής "c:skl:1644870"
+let CATALOG = null;
+const CAT_INDEX = new Map();
+
+function loadCatalog(data) {
+  CATALOG = data;
+  for (const [chain, c] of Object.entries(data.chains)) {
+    for (const it of c.items) {
+      if (!it.ok) continue;
+      const id = `c:${chain}:${it.id}`;
+      CAT_INDEX.set(id, { ...it, id, chain, name: it.n, key: it.n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() });
+    }
+  }
+}
+
 function priceAt(chainId, productId, day) {
+  if (productId.startsWith('c:')) {
+    const it = CAT_INDEX.get(productId);
+    if (!it) return null;
+    // Προς το παρόν: μόνο στην αλυσίδα του (η αντιστοίχιση με άλλες αλυσίδες έρχεται μετά)
+    const m = it.chain === chainId ? it : (it.eq && CAT_INDEX.get(it.eq[chainId]));
+    return m ? { price: m.p, offer: m.off, real: true, name: m.n, url: m.url } : null;
+  }
   const real = REAL_PRICES && REAL_PRICES.prices[chainId];
   if (real) {
     const r = real[productId];

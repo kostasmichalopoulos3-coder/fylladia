@@ -6,3 +6,27 @@ tools/.cache/
 prices.json
 __pycache__/
 *.lnk
+catalog.json
+
+# --- Added for multi-PC sync (secrets / build output) ---
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.jks
+*.keystore
+key.properties
+*PRIVATE*
+*KRATA*
+seed_*.sql
+site-password.txt
+node_modules/
+.wrangler/
+.output/
+build/
+.dart_tool/
+dist/
+*.zip
+*.tgz
+.claude/settings.local.json
