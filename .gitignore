@@ -30,3 +30,9 @@ dist/
 *.zip
 *.tgz
 .claude/settings.local.json
+
+# Μόνο τοπικά: εργαλεία τιμών και σημειώσεις (δημόσιο αποθετήριο)
+tools/fetch_catalog.py
+tools/fetch_prices.py
+tools/match_rules.py
+*.bak_*
