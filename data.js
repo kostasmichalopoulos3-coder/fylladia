@@ -2,17 +2,19 @@
 // Τα καταστήματα είναι ΠΡΑΓΜΑΤΙΚΑ: φορτώνονται από το stores.json (OpenStreetMap, βλ. tools/build_stores.py).
 // Οι τιμές είναι ακόμη ΔΟΚΙΜΑΣΤΙΚΕΣ: θα αντικατασταθούν από τα πραγματικά δεδομένα (posokanei.gr + φυλλάδια).
 
+// demo: το γράμμα που δείχνουμε («Αλυσίδα Α») όσο η αλυσίδα δεν έχει αληθινές τιμές,
+// ώστε καμία φτιαχτή τιμή να μη φαίνεται δίπλα σε πραγματικό όνομα.
 const CHAINS = [
-  { id: 'ab',   name: 'ΑΒ Βασιλόπουλος', color: '#d32f2f', factor: 1.06 },
-  { id: 'skl',  name: 'Σκλαβενίτης',     color: '#1565c0', factor: 0.98 },
-  { id: 'lidl', name: 'Lidl',            color: '#c79100', factor: 0.93 },
-  { id: 'mas',  name: 'Μασούτης',        color: '#2e7d32', factor: 1.00 },
-  { id: 'mym',  name: 'My Market',       color: '#6a1b9a', factor: 1.03 },
-  { id: 'kri',  name: 'Κρητικός',        color: '#ef6c00', factor: 1.01 },
-  { id: 'gal',  name: 'Γαλαξίας',        color: '#0277bd', factor: 0.99 },
-  { id: 'mkin', name: 'Market In',       color: '#00897b', factor: 1.00 },
-  { id: 'baz',  name: 'Bazaar',          color: '#ad1457', factor: 1.02 },
-  { id: 'chal', name: 'Χαλκιαδάκης',     color: '#5d4037', factor: 1.00 },
+  { id: 'ab',   name: 'ΑΒ Βασιλόπουλος', color: '#d32f2f', demo: 'Ζ' },
+  { id: 'skl',  name: 'Σκλαβενίτης',     color: '#1565c0', demo: 'Δ' },
+  { id: 'lidl', name: 'Lidl',            color: '#c79100', demo: 'Θ' },
+  { id: 'mas',  name: 'Μασούτης',        color: '#2e7d32', demo: 'Α' },
+  { id: 'mym',  name: 'My Market',       color: '#6a1b9a', demo: 'Ι' },
+  { id: 'kri',  name: 'Κρητικός',        color: '#ef6c00', demo: 'Β' },
+  { id: 'gal',  name: 'Γαλαξίας',        color: '#0277bd', demo: 'Η' },
+  { id: 'mkin', name: 'Market In',       color: '#00897b', demo: 'Ε' },
+  { id: 'baz',  name: 'Bazaar',          color: '#ad1457', demo: 'Κ' },
+  { id: 'chal', name: 'Χαλκιαδάκης',     color: '#5d4037', demo: 'Γ' },
 ];
 
 // Πραγματικά καταστήματα: γεμίζει από το stores.json όταν ανοίγει η εφαρμογή
@@ -103,6 +105,9 @@ function loadCatalog(data) {
   }
 }
 
+// Έχει η αλυσίδα αληθινές τιμές; Μόνο τότε δείχνουμε το όνομα και τις διευθύνσεις της.
+const hasRealPrices = chainId => !!(REAL_PRICES?.prices[chainId] || CATALOG?.chains[chainId]);
+
 function priceAt(chainId, productId, day) {
   if (productId.startsWith('c:')) {
     const it = CAT_INDEX.get(productId);
@@ -117,14 +122,13 @@ function priceAt(chainId, productId, day) {
     return r ? { price: r.price, offer: false, real: true, name: r.name, url: r.url } : null;
   }
   if ((NOT_AVAILABLE[chainId] || []).includes(productId)) return null;
-  const chain = CHAINS.find(c => c.id === chainId);
   const product = PRODUCTS.find(p => p.id === productId);
   // Μικρή σταθερή διαφορά ανά αλυσίδα/προϊόν
   const fixed = (hash01(chainId + productId) - 0.5) * 0.16;
   // Μικρή διακύμανση ανά εβδομάδα
   const week = Math.floor(day / 7);
   const drift = (hash01(chainId + productId + 'w' + week) - 0.5) * 0.08;
-  let price = product.base * chain.factor * (1 + fixed + drift);
+  let price = product.base * (0.94 + hash01('factor' + chainId) * 0.12) * (1 + fixed + drift);
   // Προσφορά φυλλαδίου: κάποιες εβδομάδες, μερικά προϊόντα έχουν -15% έως -35%
   let offer = false;
   if (hash01(chainId + productId + 'o' + week) < 0.12) {

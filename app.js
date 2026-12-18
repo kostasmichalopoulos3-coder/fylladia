@@ -27,7 +27,11 @@ function save() { localStorage.setItem('fylladia', JSON.stringify(state)); }
 const $ = sel => document.querySelector(sel);
 const euro = n => n.toLocaleString('el-GR', { style: 'currency', currency: 'EUR' });
 const km = n => n.toLocaleString('el-GR', { maximumFractionDigits: 1 }) + ' χλμ.';
-const chainOf = id => CHAINS.find(c => c.id === id);
+const chainOf = id => {
+  const c = CHAINS.find(c => c.id === id);
+  return hasRealPrices(id) ? c : { ...c, name: 'Αλυσίδα ' + c.demo, color: '#546e7a' };
+};
+const addressOf = s => hasRealPrices(s.chain) ? (s.address || 'Χωρίς καταχωρημένη διεύθυνση') : 'Παράδειγμα καταστήματος';
 const productOf = id => id.startsWith('c:')
   ? (CAT_INDEX.get(id) || { id, name: 'Προϊόν που δεν βρέθηκε στον κατάλογο', cat: '' })
   : PRODUCTS.find(p => p.id === id);
@@ -238,10 +242,11 @@ function updateBanner() {
   const real = Object.keys(REAL_PRICES.prices).map(id => CHAINS.find(c => c.id === id)?.name).filter(Boolean);
   const when = new Date(REAL_PRICES.updated).toLocaleDateString('el-GR');
   b.textContent = `Δοκιμαστική έκδοση: αληθινές τιμές από τα site των αλυσίδων για ${real.length > 1 ? real.slice(0, -1).join(', ') + ' και ' + real.at(-1) : real[0]} (${when}). ` +
-    'Οι άλλες αλυσίδες έχουν ακόμη φτιαχτές τιμές.';
+    'Οι άλλες αλυσίδες φαίνονται ως «Αλυσίδα Α, Β, Γ…» και έχουν φτιαχτές τιμές.';
 }
 
 function directionsLink(s) {
+  if (!hasRealPrices(s.chain)) return '';
   return `<a class="dir" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">🧭 Οδηγίες</a>`;
 }
 function setLocation(loc) {
@@ -382,7 +387,7 @@ function renderResults() {
       ${b.missing.length ? `<p class="warn">Λείπουν: ${b.missing.map(m => esc(productOf(m.id).name)).join(', ')}</p>` : ''}
       <details ${b === o ? 'open' : ''}><summary>Τι παίρνω από πού</summary>
         ${b.assign.map(a => `<div class="store-block">
-          <div class="store-head">${storeBadge(a.store)} <span class="sub">${esc(a.store.address || 'Χωρίς καταχωρημένη διεύθυνση')} · ${km(a.store.dist)}</span> ${directionsLink(a.store)}</div>
+          <div class="store-head">${storeBadge(a.store)} <span class="sub">${esc(addressOf(a.store))} · ${km(a.store.dist)}</span> ${directionsLink(a.store)}</div>
           <ul class="lines">${a.items.map(it => `<li><span>${it.qty > 1 ? it.qty + ' × ' : ''}${esc(productOf(it.id).name)}${it.offer ? ' <span class="offer">φυλλάδιο</span>' : ''}${it.real ? ` <a class="real" href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(it.realName)}">site</a>` : ''}</span><span>${euro(it.line)}</span></li>`).join('')}</ul>
           <div class="subtotal">Σύνολο: ${euro(a.subtotal)}</div>
         </div>`).join('')}
@@ -395,7 +400,7 @@ function renderResults() {
   html += `<h2>Όλα τα κοντινά καταστήματα</h2><div class="card"><table class="all">
     <tr><th>Κατάστημα</th><th>Απόσταση</th><th>Προϊόντα</th><th>Σύνολο</th></tr>
     ${r.singles.map(s => `<tr>
-      <td>${storeBadge(s.combo[0])}<div class="sub">${esc(s.combo[0].address || 'Χωρίς καταχωρημένη διεύθυνση')}</div>${directionsLink(s.combo[0])}</td>
+      <td>${storeBadge(s.combo[0])}<div class="sub">${esc(addressOf(s.combo[0]))}</div>${directionsLink(s.combo[0])}</td>
       <td>${km(s.combo[0].dist)}</td>
       <td>${euro(s.goods)}${s.missing.length ? `<div class="warn">λείπουν ${s.missing.length}</div>` : ''}</td>
       <td><strong>${euro(s.total)}</strong></td></tr>`).join('')}
@@ -438,7 +443,7 @@ function renderFavs() {
     return `<li class="card fav ${below ? 'below' : ''}">
       <div class="fav-top">
         <div class="info"><span class="name">${esc(p.name)}</span>
-          <span class="sub">Φθηνότερα τώρα: <strong>${euro(now.price)}</strong> στο ${storeBadge({ chain: now.chain })}${now.offer ? ' <span class="offer">φυλλάδιο</span>' : ''}</span>
+          <span class="sub">Φθηνότερα τώρα: <strong>${euro(now.price)}</strong> · ${storeBadge({ chain: now.chain })}${now.offer ? ' <span class="offer">φυλλάδιο</span>' : ''}</span>
           <span class="sub trend ${change < 0 ? 'good' : change > 0 ? 'bad' : ''}">${change < 0 ? '▼' : change > 0 ? '▲' : '■'} ${euro(Math.abs(change))} σε σχέση με πριν 7 μέρες</span>
         </div>
         ${sparkline(history)}
@@ -498,7 +503,7 @@ function checkAlerts() {
     const now = cheapest(id);
     if (now.price <= fav.threshold && !fav.alerted) {
       fav.alerted = true;
-      notify(`${productOf(id).name}: ${euro(now.price)} στο ${chainOf(now.chain).name} (όριο ${euro(fav.threshold)})`);
+      notify(`${productOf(id).name}: ${euro(now.price)} · ${chainOf(now.chain).name} (όριο ${euro(fav.threshold)})`);
     } else if (now.price > fav.threshold) {
       fav.alerted = false; // ξαναειδοποίησε την επόμενη φορά που θα πέσει
     }
